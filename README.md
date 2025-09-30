@@ -1,4 +1,4 @@
-# ERP Lab Development Tools
+# Authelia Dev Environment
 
 A complete local development environment with **Authelia authentication**, **Traefik reverse proxy**, and **PostgreSQL database** - all with trusted HTTPS certificates.
 

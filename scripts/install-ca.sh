@@ -9,6 +9,17 @@ PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 CERTS_DIR="$PROJECT_ROOT/data/certs"
 CA_CERT="$CERTS_DIR/ca-cert.pem"
 
+# Load environment variables
+if [ -f "$PROJECT_ROOT/.env" ]; then
+    export $(grep -v '^#' "$PROJECT_ROOT/.env" | xargs)
+fi
+
+# Set default values if not provided
+DOMAIN_AUTH=${DOMAIN_AUTH:-auth.local.dev}
+DOMAIN_TRAEFIK=${DOMAIN_TRAEFIK:-traefik.local.dev}
+DOMAIN_APP=${DOMAIN_APP:-app.local.dev}
+DOMAIN_PGADMIN=${DOMAIN_PGADMIN:-pgadmin.local.dev}
+
 echo "🔐 Installing Local Development CA Certificate..."
 echo "📁 Looking for certificate at: $CA_CERT"
 
@@ -55,7 +66,7 @@ echo "3. Click 'Import' and select: $CA_CERT"
 echo "4. Check 'Trust this certificate for identifying websites'"
 echo "5. Click 'OK'"
 echo ""
-echo "🔄 After installation, restart Chrome and try: https://auth.local.dev"
+echo "🔄 After installation, restart Chrome and try: https://$DOMAIN_AUTH"
 echo ""
 echo "📋 Don't forget to add to /etc/hosts:"
-echo "sudo bash -c 'echo \"127.0.0.1 auth.local.dev traefik.local.dev app.local.dev pgadmin.local.dev\" >> /etc/hosts'"
+echo "sudo bash -c 'echo \"127.0.0.1 $DOMAIN_AUTH $DOMAIN_TRAEFIK $DOMAIN_APP $DOMAIN_PGADMIN\" >> /etc/hosts'"

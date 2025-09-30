@@ -10,6 +10,18 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 CERTS_DIR="$PROJECT_ROOT/data/certs"
 
+# Load environment variables
+if [ -f "$PROJECT_ROOT/.env" ]; then
+    export $(grep -v '^#' "$PROJECT_ROOT/.env" | xargs)
+fi
+
+# Set default values if not provided
+DOMAIN_BASE=${DOMAIN_BASE:-local.dev}
+DOMAIN_AUTH=${DOMAIN_AUTH:-auth.local.dev}
+DOMAIN_TRAEFIK=${DOMAIN_TRAEFIK:-traefik.local.dev}
+DOMAIN_APP=${DOMAIN_APP:-app.local.dev}
+DOMAIN_PGADMIN=${DOMAIN_PGADMIN:-pgadmin.local.dev}
+
 # Create certs directory if it doesn't exist
 mkdir -p "$CERTS_DIR"
 cd "$CERTS_DIR"
@@ -41,7 +53,7 @@ ST=CA
 L=Local
 O=Local Dev
 OU=Local Dev
-CN=*.local.dev
+CN=*.$DOMAIN_BASE
 
 [v3_req]
 basicConstraints = CA:FALSE
@@ -49,12 +61,12 @@ keyUsage = nonRepudiation, digitalSignature, keyEncipherment
 subjectAltName = @alt_names
 
 [alt_names]
-DNS.1 = *.local.dev
-DNS.2 = local.dev
-DNS.3 = auth.local.dev
-DNS.4 = traefik.local.dev
-DNS.5 = app.local.dev
-DNS.6 = pgadmin.local.dev
+DNS.1 = *.$DOMAIN_BASE
+DNS.2 = $DOMAIN_BASE
+DNS.3 = $DOMAIN_AUTH
+DNS.4 = $DOMAIN_TRAEFIK
+DNS.5 = $DOMAIN_APP
+DNS.6 = $DOMAIN_PGADMIN
 EOF
 
 # 4. Generate server private key

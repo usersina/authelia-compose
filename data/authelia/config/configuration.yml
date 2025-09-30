@@ -10,7 +10,7 @@ log:
   level: info
 
 totp:
-  issuer: 'local.dev'
+  issuer: '{{ env "DOMAIN_BASE" }}'
 
 authentication_backend:
   file:
@@ -25,11 +25,11 @@ authentication_backend:
 access_control:
   default_policy: deny
   rules:
-    - domain: auth.local.dev
+    - domain: '{{ env "DOMAIN_AUTH" }}'
       policy: bypass
-    - domain: traefik.local.dev
+    - domain: '{{ env "DOMAIN_TRAEFIK" }}'
       policy: bypass
-    - domain: '*.local.dev'
+    - domain: '*.{{ env "DOMAIN_BASE" }}'
       policy: one_factor
 
 session:
@@ -37,8 +37,8 @@ session:
   expiration: 1h
   inactivity: 5m
   cookies:
-    - domain: local.dev
-      authelia_url: https://auth.local.dev
+    - domain: '{{ env "DOMAIN_BASE" }}'
+      authelia_url: 'https://{{ env "DOMAIN_AUTH" }}'
   redis: {} # set externally
 
 regulation:

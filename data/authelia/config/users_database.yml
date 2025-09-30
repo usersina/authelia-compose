@@ -10,7 +10,7 @@ users:
     disabled: false
     displayname: 'Administrator'
     password: '$argon2id$v=19$m=65536,t=3,p=4$IUPvlUWDDcFmIMwX1G9Zwg$/sEQUZk6uZl1I6Ao+VdY+0uQvvI0kcCkOdFHZ3c6vKM' # password
-    email: admin@local.dev
+    email: 'admin@{{ env "DOMAIN_BASE" }}'
     groups:
       - admins
       - dev
@@ -22,7 +22,7 @@ users:
     disabled: false
     displayname: 'Test User'
     password: '$argon2id$v=19$m=65536,t=3,p=4$IUPvlUWDDcFmIMwX1G9Zwg$/sEQUZk6uZl1I6Ao+VdY+0uQvvI0kcCkOdFHZ3c6vKM' # password
-    email: user@local.dev
+    email: 'user@{{ env "DOMAIN_BASE" }}'
     groups:
       - users
       - dev
