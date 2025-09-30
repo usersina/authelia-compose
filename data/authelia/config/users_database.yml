@@ -1,0 +1,28 @@
+---
+# Authelia Users Database
+# Format: https://www.authelia.com/reference/guides/passwords/#passwords
+
+users:
+  # Default admin user
+  # Username: admin
+  # Password: password
+  admin:
+    disabled: false
+    displayname: 'Administrator'
+    password: '$argon2id$v=19$m=65536,t=3,p=4$IUPvlUWDDcFmIMwX1G9Zwg$/sEQUZk6uZl1I6Ao+VdY+0uQvvI0kcCkOdFHZ3c6vKM' # password
+    email: admin@local.dev
+    groups:
+      - admins
+      - dev
+
+  # Test user
+  # Username: user
+  # Password: password
+  user:
+    disabled: false
+    displayname: 'Test User'
+    password: '$argon2id$v=19$m=65536,t=3,p=4$IUPvlUWDDcFmIMwX1G9Zwg$/sEQUZk6uZl1I6Ao+VdY+0uQvvI0kcCkOdFHZ3c6vKM' # password
+    email: user@local.dev
+    groups:
+      - users
+      - dev

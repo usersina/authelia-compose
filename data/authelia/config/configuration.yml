@@ -1,0 +1,55 @@
+---
+# Authelia Configuration for Local Development
+
+theme: dark
+
+server:
+  address: 'tcp://0.0.0.0:9091/'
+
+log:
+  level: info
+
+totp:
+  issuer: 'local.dev'
+
+authentication_backend:
+  file:
+    path: /config/users_database.yml
+    password:
+      algorithm: argon2id
+      iterations: 3
+      salt_length: 16
+      parallelism: 4
+      memory: 65536
+
+access_control:
+  default_policy: deny
+  rules:
+    - domain: auth.local.dev
+      policy: bypass
+    - domain: traefik.local.dev
+      policy: bypass
+    - domain: '*.local.dev'
+      policy: one_factor
+
+session:
+  name: authelia_session
+  expiration: 1h
+  inactivity: 5m
+  cookies:
+    - domain: local.dev
+      authelia_url: https://auth.local.dev
+  redis: {} # set externally
+
+regulation:
+  max_retries: 5
+  find_time: 2m
+  ban_time: 5m
+
+storage:
+  postgres: {} # set externally
+
+notifier:
+  disable_startup_check: true
+  filesystem:
+    filename: /config/notification.txt
