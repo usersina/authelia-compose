@@ -1,5 +1,3 @@
-name: erp-lab-dev-tools
-
 services:
   postgresdb:
     image: postgres:17
