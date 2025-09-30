@@ -8,10 +8,21 @@ includes:
 tasks:
   dev:up:
     desc: Run the development compose services
+    dotenv: ['.env']
     cmds:
       - docker compose -f docker-compose.yml up -d {{.CLI_ARGS}}
 
   dev:down:
     desc: Stop the development compose services
+    dotenv: ['.env']
     cmds:
       - docker compose -f docker-compose.yml down {{.CLI_ARGS}}
+
+  authelia:gen-secrets:
+    desc: Generate secrets for Authelia
+    cmds:
+      - rm ./data/authelia/secrets/*
+      - openssl rand -base64 32 | tr '/+=' '_-' > ./data/authelia/secrets/JWT_SECRET
+      - openssl rand -base64 32 | tr '/+=' '_-' > ./data/authelia/secrets/SESSION_SECRET
+      # - openssl rand -base64 32 | tr '/+=' '_-' > ./data/authelia/secrets/STORAGE_PASSWORD # Not used, using Postgres password instead
+      - openssl rand -base64 32 | tr '/+=' '_-' > ./data/authelia/secrets/STORAGE_ENCRYPTION_KEY

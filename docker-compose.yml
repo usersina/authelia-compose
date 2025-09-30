@@ -12,31 +12,130 @@ services:
     networks:
       - postgres-net
     environment:
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=postgres
-      - POSTGRES_DB=postgres
-      - ADDITIONAL_INIT_DBS=database1,database2,database3
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
     ports:
       - 5432:5432
     volumes:
       - pgmain-data:/var/lib/postgresql/data
-      - ./init/postgresdb:/docker-entrypoint-initdb.d
+      # - ./init/postgresdb:/docker-entrypoint-initdb.d
 
   pgadmin:
     image: dpage/pgadmin4:9
     restart: unless-stopped
     environment:
-      PGADMIN_DEFAULT_EMAIL: postgres@local.com
-      PGADMIN_DEFAULT_PASSWORD: postgres
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
     volumes:
       - pgadmin-data:/var/lib/pgadmin
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.pgadmin.rule=Host(`pgadmin.local.dev`)
+      - traefik.http.routers.pgadmin.entrypoints=websecure
+      - traefik.http.routers.pgadmin.tls=true
+      - traefik.http.routers.pgadmin.middlewares=authelia@docker
     networks:
       - postgres-net
-    ports:
-      - '8080:80'
+      - authelia-net
     depends_on:
       postgresdb:
         condition: service_healthy
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --requirepass ${REDIS_PASSWORD}
+    networks:
+      - authelia-net
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', '-a', '${REDIS_PASSWORD}', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  traefik:
+    image: traefik:v3.0
+    restart: unless-stopped
+    command:
+      - --api.dashboard=true
+      - --api.insecure=false
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.web.address=:80
+      - --entrypoints.websecure.address=:443
+      # Use custom certificates instead of ACME
+      - --providers.file.filename=/certs/dynamic.yml
+      - --providers.file.watch=true
+      # HTTP to HTTPS redirect
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+    ports:
+      - '80:80'
+      - '443:443'
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.traefik.rule=Host(`traefik.local.dev`)
+      - traefik.http.routers.traefik.entrypoints=websecure
+      - traefik.http.routers.traefik.tls=true
+      - traefik.http.routers.traefik.service=api@internal
+    networks:
+      - authelia-net
+      - postgres-net
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./data/certs:/certs:ro
+
+  # Test application to verify Authelia protection
+  whoami:
+    image: traefik/whoami:latest
+    restart: unless-stopped
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.whoami.rule=Host(`app.local.dev`)
+      - traefik.http.routers.whoami.entrypoints=websecure
+      - traefik.http.routers.whoami.tls=true
+      - traefik.http.routers.whoami.middlewares=authelia@docker
+    networks:
+      - authelia-net
+
+  authelia:
+    image: 'authelia/authelia:4.39'
+    restart: 'unless-stopped'
+    networks:
+      - authelia-net
+      - postgres-net
+    environment:
+      TZ: 'Etc/UTC'
+      AUTHELIA_STORAGE_POSTGRES_ADDRESS: 'tcp://postgresdb:5432'
+      AUTHELIA_STORAGE_POSTGRES_USERNAME: '${POSTGRES_USER}'
+      AUTHELIA_STORAGE_POSTGRES_DATABASE: '${POSTGRES_DB}'
+      AUTHELIA_STORAGE_POSTGRES_PASSWORD: '${POSTGRES_PASSWORD}'
+
+      AUTHELIA_SESSION_REDIS_HOST: 'redis'
+      AUTHELIA_SESSION_REDIS_PORT: '6379'
+      AUTHELIA_SESSION_REDIS_PASSWORD: '${REDIS_PASSWORD}'
+
+      AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET_FILE: '/secrets/JWT_SECRET'
+      AUTHELIA_SESSION_SECRET_FILE: '/secrets/SESSION_SECRET'
+      AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE: '/secrets/STORAGE_ENCRYPTION_KEY'
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.authelia.rule=Host(`auth.local.dev`)
+      - traefik.http.routers.authelia.entrypoints=websecure
+      - traefik.http.routers.authelia.tls=true
+      - traefik.http.middlewares.authelia.forwardauth.address=http://authelia:9091/api/verify?rd=https://auth.local.dev
+      - traefik.http.middlewares.authelia.forwardauth.trustForwardHeader=true
+      - traefik.http.middlewares.authelia.forwardauth.authResponseHeaders=Remote-User,Remote-Groups,Remote-Name,Remote-Email
+    volumes:
+      - ./data/authelia/config/configuration.yml:/config/configuration.yml:ro
+      - ./data/authelia/config/users_database.yml:/config/users_database.yml:ro
+      - ./data/authelia/secrets:/secrets:ro
+    depends_on:
+      - redis
+      - postgresdb
 
 volumes:
   pgmain-data:
@@ -45,6 +144,12 @@ volumes:
   pgadmin-data:
     driver: local
 
+  redis-data:
+    driver: local
+
 networks:
   postgres-net:
+    driver: bridge
+
+  authelia-net:
     driver: bridge
