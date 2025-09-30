@@ -1,0 +1,9 @@
+data/authelia/secrets/*
+!data/authelia/secrets/.gitkeep
+
+data/certs/*
+!data/certs/dynamic.yml
+
+.env.*
+.env
+!.env.example
