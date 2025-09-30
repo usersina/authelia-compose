@@ -1,0 +1,50 @@
+name: erp-lab-dev-tools
+
+services:
+  postgresdb:
+    image: postgres:17
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    networks:
+      - postgres-net
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=postgres
+      - ADDITIONAL_INIT_DBS=database1,database2,database3
+    ports:
+      - 5432:5432
+    volumes:
+      - pgmain-data:/var/lib/postgresql/data
+      - ./init/postgresdb:/docker-entrypoint-initdb.d
+
+  pgadmin:
+    image: dpage/pgadmin4:9
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: postgres@local.com
+      PGADMIN_DEFAULT_PASSWORD: postgres
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+    networks:
+      - postgres-net
+    ports:
+      - '8080:80'
+    depends_on:
+      postgresdb:
+        condition: service_healthy
+
+volumes:
+  pgmain-data:
+    driver: local
+
+  pgadmin-data:
+    driver: local
+
+networks:
+  postgres-net:
+    driver: bridge
